@@ -1,4 +1,4 @@
-package com.example.entity;
+package com.example.outbox_pattern.entity;
 
 public enum OutboxStatus {
     PENDING,
