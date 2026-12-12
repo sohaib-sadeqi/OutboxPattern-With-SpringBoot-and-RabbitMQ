@@ -44,7 +44,11 @@ public class OutboxPublisher {
                 rabbitTemplate.convertAndSend(
                     RabbitMQConfig.ORDER_EXCHANGE,
                     RabbitMQConfig.ROUTING_KEY,
-                    event.getPayload()
+                    event.getPayload(),
+                    message -> {
+                        message.getMessageProperties().setHeader("X-Event-Id", event.getId().toString());
+                        return message;
+                    }
                 );
                 event.setStatus(OutboxStatus.SENT);
                 outboxRepository.save(event);
