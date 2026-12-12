@@ -18,6 +18,8 @@ public class OutboxPublisher {
     private static final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
     private final OutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;
+
+    private static final int MAX_RETRIES = 3;
     
     public OutboxPublisher(OutboxRepository outboxRepository, RabbitTemplate rabbitTemplate) {
         this.outboxRepository = outboxRepository;
@@ -51,13 +53,20 @@ public class OutboxPublisher {
                     }
                 );
                 event.setStatus(OutboxStatus.SENT);
-                outboxRepository.save(event);
 
                 log.info("Outbox event published successfully with ID: {}", event.getId());
             } catch (Exception e) {
-                log.info("Failed to publish outbox event with ID: {}.\ntimestamp: {}.\n- Error: {}", event.getId(), LocalDateTime.now().toString(), e.getMessage());
-                break;
+                int newRetryCount = event.getRetryCount() + 1;
+                event.setRetryCount(newRetryCount);
+
+                if (newRetryCount >= MAX_RETRIES) {
+                    event.setStatus(OutboxStatus.FAILED);
+                    log.error("Event {} failed after {} retries.", event.getId(), MAX_RETRIES, e);
+                } else {
+                    log.warn("Failed to publish event {}. Retry {}/{}", event.getId(), newRetryCount, MAX_RETRIES);
+                }
             }
+            outboxRepository.save(event);
         }
     }
 }

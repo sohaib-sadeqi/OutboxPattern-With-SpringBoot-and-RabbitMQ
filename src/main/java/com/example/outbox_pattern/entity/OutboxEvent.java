@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import io.micrometer.common.lang.Nullable;
+
 @Entity
 @Table(name = "outbox_events")
 public class OutboxEvent {
@@ -25,6 +27,9 @@ public class OutboxEvent {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OutboxStatus status;
+
+    @Column(nullable = false)
+    private int retryCount = 0;
 
     private LocalDateTime createdAt;
 
@@ -50,6 +55,9 @@ public class OutboxEvent {
 
     public OutboxStatus getStatus() { return status; }
     public void setStatus(OutboxStatus status) { this.status = status; }
+
+    public int getRetryCount() { return this.retryCount; }
+    public void setRetryCount(int retryCount) { this.retryCount = retryCount; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
